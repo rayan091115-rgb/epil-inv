@@ -102,7 +102,7 @@ export const PhotosTab = ({ equipmentId }: PhotosTabProps) => {
       queryClient.invalidateQueries({ queryKey: ["equipment_photos", equipmentId] });
       toast({ title: "Photo ajoutee avec succes" });
     } catch (error: any) {
-      toast({ title: "Erreur d upload", description: error.message, variant: "destructive" });
+      toast({ title: "Envoi impossible", description: error.message, variant: "destructive" });
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -112,7 +112,7 @@ export const PhotosTab = ({ equipmentId }: PhotosTabProps) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Photos de l equipement</h3>
+        <h3 className="text-lg font-semibold text-foreground">Photos</h3>
         <div>
           <Input type="file" accept="image/*" onChange={handleUpload} disabled={uploading} className="hidden" id="photo-upload" />
           <Button size="sm" asChild disabled={uploading}>

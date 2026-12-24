@@ -20,7 +20,7 @@ export default {
   		extend: {
   		fontFamily: {
   			sans: [
-  				'Inter',
+  				'Geist Variable',
   				'ui-sans-serif',
   				'system-ui',
   				'sans-serif',
@@ -51,6 +51,8 @@ export default {
   			]
   		},
   		colors: {
+  			shell: 'hsl(var(--shell))',
+  			info: 'hsl(var(--info))',
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',

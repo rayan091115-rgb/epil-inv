@@ -15,7 +15,7 @@ const NotFound = () => {
   return (
     <PageShell className="flex items-center justify-center">
       <div className="glass-card flex w-full max-w-xl flex-col items-center gap-5 p-10 text-center">
-        <IconBadge icon="warning" className="h-16 w-16 rounded-[22px]" iconClassName="h-7 w-7" />
+        <IconBadge icon="warning" className="h-16 w-16 rounded-xl" iconClassName="h-7 w-7" />
         <div className="space-y-2">
           <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">404</p>
           <h1 className="text-3xl font-semibold text-foreground">Page introuvable</h1>
@@ -25,7 +25,7 @@ const NotFound = () => {
         </div>
         <Button asChild>
           <a href="/">
-            <Icons.previous className="h-[18px] w-[18px]" />
+            <Icons.previous className="h-4 w-4" />
             Retour a l accueil
           </a>
         </Button>

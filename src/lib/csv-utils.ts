@@ -152,7 +152,7 @@ export const csvUtils = {
         processeur: getVal(values, "processeur"),
         ram: getVal(values, "ram"),
         capaciteDd: getVal(values, "capacité dd") || getVal(values, "disque dur"),
-        alimentation: true,
+        alimentation: !/^non/i.test(getVal(values, "alimentation") ?? ""),
         os: getVal(values, "os") || getVal(values, "système d'exploitation"),
         adresseMac: getVal(values, "adresse mac") || getVal(values, "mac"),
         notes: getVal(values, "notes") || getVal(values, "remarques"),

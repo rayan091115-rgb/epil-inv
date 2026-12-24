@@ -19,7 +19,7 @@ export const appTheme: ThemeConfig = {
     borderRadiusLG: 18,
     boxShadowSecondary: "0 20px 50px rgba(16, 24, 40, 0.08)",
     fontFamily:
-      "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "'Geist Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },
   components: {
     Card: {

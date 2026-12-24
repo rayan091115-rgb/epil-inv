@@ -38,7 +38,7 @@ export default function AdminSettings() {
 
       setCredentials(data.credentials);
       setShowCredentials(true);
-      toast.success("Compte administrateur cree");
+      toast.success("Compte administrateur créé");
     } catch (error: any) {
       console.error("Erreur:", error);
       toast.error(error.message || "Erreur pendant la creation du compte admin");
@@ -68,18 +68,18 @@ export default function AdminSettings() {
     <div className="space-y-6">
       <SectionPanel
         title="Compte administrateur"
-        description="Creation securisee d un compte super admin avec affichage unique des identifiants."
+        description="Les identifiants ne s'affichent qu'une fois."
         action={
           <Button onClick={handleGenerateAdmin} disabled={loading}>
-            {loading ? <Icons.refresh className="h-[18px] w-[18px] animate-spin" /> : <Icons.admin className="h-[18px] w-[18px]" />}
+            {loading ? <Icons.refresh className="h-4 w-4 animate-spin" /> : <Icons.admin className="h-4 w-4" />}
             Generer un compte admin
           </Button>
         }
       >
         <DenseToolbar className="bg-amber-50 shadow-none">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-              <Icons.warning className="h-[18px] w-[18px]" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+              <Icons.warning className="h-4 w-4" />
             </div>
             <div className="space-y-2 text-sm text-amber-900">
               <p className="font-semibold">Points de vigilance</p>
@@ -93,14 +93,14 @@ export default function AdminSettings() {
         </DenseToolbar>
       </SectionPanel>
 
-      <SectionPanel title="Statut de securite" description="Controle rapide des briques critiques du systeme.">
+      <SectionPanel title="Sécurité">
         <div className="grid gap-3 md:grid-cols-2">
           {securityItems.map((item) => (
             <Card key={item}>
               <CardContent className="flex items-center justify-between p-4">
                 <div className="inline-flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-                    <Icons.check className="h-[18px] w-[18px]" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                    <Icons.check className="h-4 w-4" />
                   </div>
                   <span className="font-medium text-foreground">{item}</span>
                 </div>
@@ -111,8 +111,8 @@ export default function AdminSettings() {
         </div>
       </SectionPanel>
 
-      <SectionPanel title="Apercu des permissions" description="Lecture simplifiee des droits attendus par role.">
-        <div className="overflow-hidden rounded-[24px] border border-border/70 bg-card">
+      <SectionPanel title="Permissions">
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border/70">
@@ -129,9 +129,9 @@ export default function AdminSettings() {
                   {[admin, moderator, user].map((allowed, index) => (
                     <td key={`${label}-${index}`} className="px-4 py-3 text-center">
                       {allowed ? (
-                        <Icons.check className="mx-auto h-[18px] w-[18px] text-emerald-600" />
+                        <Icons.check className="mx-auto h-4 w-4 text-emerald-600" />
                       ) : (
-                        <Icons.close className="mx-auto h-[18px] w-[18px] text-muted-foreground" />
+                        <Icons.close className="mx-auto h-4 w-4 text-muted-foreground" />
                       )}
                     </td>
                   ))}

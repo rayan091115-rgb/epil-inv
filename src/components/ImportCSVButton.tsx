@@ -52,9 +52,9 @@ export function ImportCSVButton() {
 
   return (
     <>
-      <Button variant="outline" disabled={isImporting} onClick={() => inputRef.current?.click()}>
-        {isImporting ? <Icons.refresh className="h-[18px] w-[18px] animate-spin" /> : <Icons.upload className="h-[18px] w-[18px]" />}
-        Importer CSV
+      <Button variant="outline" size="sm" disabled={isImporting} onClick={() => inputRef.current?.click()}>
+        {isImporting ? <Icons.refresh className="h-4 w-4 animate-spin" /> : <Icons.upload className="h-4 w-4" />}
+        Importer
       </Button>
 
       <input ref={inputRef} type="file" accept=".csv" onChange={handleFileChange} className="hidden" />
@@ -63,7 +63,7 @@ export function ImportCSVButton() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Icons.refresh className="h-[18px] w-[18px] animate-spin" />
+              <Icons.refresh className="h-4 w-4 animate-spin" />
               Import en cours
             </DialogTitle>
             <DialogDescription>Le fichier est traite puis injecte dans la base.</DialogDescription>
@@ -73,7 +73,7 @@ export function ImportCSVButton() {
             <p className="text-center text-sm text-muted-foreground">
               {progress < 30 && "Lecture du fichier..."}
               {progress >= 30 && progress < 50 && "Analyse des donnees..."}
-              {progress >= 50 && progress < 70 && "Preparation de l import..."}
+              {progress >= 50 && progress < 70 && "Préparation de l'import…"}
               {progress >= 70 && progress < 100 && "Enregistrement en base..."}
               {progress === 100 && "Import termine"}
             </p>

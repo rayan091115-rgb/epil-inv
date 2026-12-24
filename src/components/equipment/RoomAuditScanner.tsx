@@ -1,245 +1,186 @@
-import { useEffect, useRef, useState } from "react";
-import { Html5Qrcode } from "html5-qrcode";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Camera, CameraOff, Download, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
-import { toast } from "@/components/ui/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { Equipment } from "@/types/equipment";
-import { useLocations } from "@/hooks/useLocations";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
-interface AuditResult {
-  found: Equipment[];
-  missing: Equipment[];
-  displaced: Equipment[];
-}
+import { Icons } from "@/components/app/icons";
+import { PageHeader, SplitBar } from "@/components/app/primitives";
+import { Viewfinder } from "@/components/app/Viewfinder";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useQrReader } from "@/hooks/useQrReader";
+import { byPoste } from "@/lib/pieces";
+import { cn } from "@/lib/utils";
+import type { Equipment } from "@/types/equipment";
 
 interface RoomAuditScannerProps {
   equipment: Equipment[];
+  rooms: Record<string, string>;
 }
 
-export const RoomAuditScanner = ({ equipment }: RoomAuditScannerProps) => {
-  const [isScanning, setIsScanning] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState<string>("");
-  const [scannedIds, setScannedIds] = useState<Set<string>>(new Set());
-  const [auditResult, setAuditResult] = useState<AuditResult | null>(null);
-  const scannerRef = useRef<Html5Qrcode | null>(null);
-  const { locations } = useLocations();
+/** On choisit une salle, on scanne ce qui s'y trouve : la liste dit ce qui manque et ce qui vient d'ailleurs. */
+export const RoomAuditScanner = ({ equipment, rooms }: RoomAuditScannerProps) => {
+  const [room, setRoom] = useState("");
+  const [seen, setSeen] = useState<string[]>([]);
+  const [typed, setTyped] = useState("");
 
-  const startAudit = async () => {
-    if (!selectedLocation) {
-      toast({
-        title: "Sélectionnez un emplacement",
-        description: "Vous devez choisir une salle avant de commencer l'audit",
-        variant: "destructive",
-      });
+  const expected = useMemo(
+    () => equipment.filter((item) => room && item.locationId === room).sort(byPoste),
+    [equipment, room],
+  );
+  const present = expected.filter((item) => seen.includes(item.id));
+  const missing = expected.filter((item) => !seen.includes(item.id));
+  const displaced = equipment.filter((item) => seen.includes(item.id) && item.locationId !== room);
+
+  const mark = (item: Equipment | undefined) => {
+    if (!item) {
+      toast.error("Ce matériel n'est pas dans l'inventaire");
       return;
     }
-
-    setScannedIds(new Set());
-    setAuditResult(null);
-
-    try {
-      const html5QrCode = new Html5Qrcode("audit-qr-reader");
-      scannerRef.current = html5QrCode;
-
-      await html5QrCode.start(
-        { facingMode: "environment" },
-        {
-          fps: 20,
-          qrbox: { width: 400, height: 400 },
-        },
-        (decodedText) => {
-          const equipmentId = decodedText.split("/").pop();
-          if (equipmentId && !scannedIds.has(equipmentId)) {
-            setScannedIds((prev) => new Set(prev).add(equipmentId));
-            const foundEquipment = equipment.find((e) => e.id === equipmentId);
-            toast({
-              title: foundEquipment ? "Scanné ✓" : "Code inconnu",
-              description: foundEquipment?.poste || equipmentId,
-            });
-          }
-        },
-        () => {}
-      );
-
-      setIsScanning(true);
-    } catch (error) {
-      toast({
-        title: "Erreur caméra",
-        description: "Impossible d'accéder à la caméra",
-        variant: "destructive",
-      });
-    }
+    if (seen.includes(item.id)) return;
+    setSeen((previous) => [...previous, item.id]);
+    if (item.locationId !== room) toast.warning(`${item.poste} devrait être en ${rooms[item.locationId ?? ""] ?? "réserve"}`);
   };
 
-  const stopAudit = async () => {
-    if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop();
-        setIsScanning(false);
-        generateReport();
-      } catch (error) {
-        console.error("Error stopping scanner:", error);
-      }
-    }
-  };
-
-  const generateReport = () => {
-    const expectedInRoom = equipment.filter((e) => e.locationId === selectedLocation);
-    const scannedEquipment = equipment.filter((e) => scannedIds.has(e.id));
-
-    const found = scannedEquipment.filter((e) => e.locationId === selectedLocation);
-    const missing = expectedInRoom.filter((e) => !scannedIds.has(e.id));
-    const displaced = scannedEquipment.filter((e) => e.locationId !== selectedLocation);
-
-    setAuditResult({ found, missing, displaced });
-
-    toast({
-      title: "Audit terminé",
-      description: `${found.length} trouvés, ${missing.length} manquants, ${displaced.length} déplacés`,
-    });
-  };
+  const { active, start, stop } = useQrReader((id) => mark(equipment.find((item) => item.id === id)));
 
   const exportAudit = () => {
-    if (!auditResult) return;
-
+    const rows = [
+      ...present.map((item) => ["Présent", item]),
+      ...missing.map((item) => ["Manquant", item]),
+      ...displaced.map((item) => ["Déplacé", item]),
+    ] as [string, Equipment][];
     const csv = [
-      "Statut,Poste,Catégorie,Emplacement actuel",
-      ...auditResult.found.map(
-        (e) => `Trouvé,"${e.poste}","${e.category}","${selectedLocation}"`
-      ),
-      ...auditResult.missing.map(
-        (e) => `Manquant,"${e.poste}","${e.category}","${selectedLocation}"`
-      ),
-      ...auditResult.displaced.map(
-        (e) => `Déplacé,"${e.poste}","${e.category}","${e.locationId || "Non assigné"}"`
-      ),
+      "Résultat,Poste,Catégorie,Salle prévue",
+      ...rows.map(([result, item]) => `${result},"${item.poste}","${item.category}","${rooms[item.locationId ?? ""] ?? ""}"`),
     ].join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url;
-    link.download = `audit_${selectedLocation}_${new Date().toISOString().split("T")[0]}.csv`;
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = `audit_${rooms[room]}_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
+    URL.revokeObjectURL(link.href);
   };
 
-  useEffect(() => {
-    return () => {
-      if (scannerRef.current) {
-        scannerRef.current.stop().catch(console.error);
-      }
-    };
-  }, []);
-
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Audit de Salle</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>Sélectionner un emplacement</Label>
-            <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-              <SelectTrigger>
-                <SelectValue placeholder="Choisir une salle..." />
+    <div className="space-y-3">
+      <PageHeader
+        title="Audit de salle"
+        description="Scannez ce qui est dans la salle, la liste se coche toute seule."
+        actions={
+          <>
+            <Select
+              value={room}
+              onValueChange={(value) => {
+                setRoom(value);
+                setSeen([]);
+              }}
+            >
+              <SelectTrigger className="h-8 w-[170px] text-[13px]" aria-label="Salle à contrôler">
+                <SelectValue placeholder="Choisir une salle" />
               </SelectTrigger>
               <SelectContent>
-                {locations.map((loc) => (
-                  <SelectItem key={loc.id} value={loc.id}>
-                    {loc.name}
+                {Object.entries(rooms).map(([id, name]) => (
+                  <SelectItem key={id} value={id}>
+                    {name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
+            <Button variant="outline" size="sm" onClick={exportAudit} disabled={seen.length === 0}>
+              <Icons.download className="h-4 w-4" />
+              Exporter
+            </Button>
+          </>
+        }
+      />
 
-          <div className="flex gap-2">
-            {!isScanning ? (
-              <Button onClick={startAudit} disabled={!selectedLocation}>
-                <Camera className="h-4 w-4 mr-2" />
-                Démarrer l'audit
-              </Button>
-            ) : (
-              <Button onClick={stopAudit} variant="destructive">
-                <CameraOff className="h-4 w-4 mr-2" />
-                Terminer l'audit
-              </Button>
-            )}
-
-            {auditResult && (
-              <Button onClick={exportAudit} variant="outline">
-                <Download className="h-4 w-4 mr-2" />
-                Exporter
-              </Button>
-            )}
-          </div>
-
-          <div
-            id="audit-qr-reader"
-            className={isScanning ? "border rounded-lg overflow-hidden" : "hidden"}
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="space-y-2">
+          <Viewfinder
+            active={active}
+            onStart={start}
+            onStop={stop}
+            disabled={!room}
+            startLabel="Démarrer l'audit"
+            hint={room ? `${expected.length} matériels attendus en ${rooms[room]}.` : "Choisissez d'abord une salle."}
           />
-
-          {isScanning && (
-            <div className="text-center text-sm text-muted-foreground">
-              <p>Équipements scannés : {scannedIds.size}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {auditResult && (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Trouvés</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {auditResult.found.length}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Présents dans la salle
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Manquants</CardTitle>
-              <XCircle className="h-4 w-4 text-red-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {auditResult.missing.length}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Non scannés
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Déplacés</CardTitle>
-              <AlertTriangle className="h-4 w-4 text-yellow-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">
-                {auditResult.displaced.length}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Hors emplacement
-              </p>
-            </CardContent>
-          </Card>
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!typed.trim()) return;
+              mark(equipment.find((item) => item.poste.toLowerCase() === typed.trim().toLowerCase()));
+              setTyped("");
+            }}
+          >
+            <Input
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              disabled={!room}
+              aria-label="Numéro du poste"
+              placeholder="Étiquette illisible ? Tapez le numéro du poste"
+              className="text-[13px]"
+            />
+            <Button type="submit" variant="outline" disabled={!room}>
+              Cocher
+            </Button>
+          </form>
         </div>
-      )}
+
+        <section className="rounded-lg border">
+          <header className="space-y-2.5 px-3.5 py-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-sm font-semibold">{room ? rooms[room] : "Aucune salle choisie"}</h2>
+              {room ? (
+                <p className="text-[13px] tabular-nums text-muted-foreground">
+                  <span className="font-medium text-foreground">{present.length}</span> sur {expected.length}
+                </p>
+              ) : null}
+            </div>
+            <SplitBar
+              parts={[
+                { value: present.length, className: "bg-success" },
+                { value: missing.length || (room ? 0 : 1), className: "bg-muted" },
+              ]}
+            />
+          </header>
+
+          {displaced.length > 0 ? (
+            <div className="border-t bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-900">
+              {displaced.map((item) => (
+                <p key={item.id} className="flex justify-between">
+                  <span className="font-medium tabular-nums">{item.poste}</span>
+                  <span>Vient de : {rooms[item.locationId ?? ""] ?? "non rangé"}</span>
+                </p>
+              ))}
+            </div>
+          ) : null}
+
+          {room ? (
+            <ul className="grid max-h-[56vh] overflow-y-auto border-t sm:grid-cols-2">
+              {expected.map((item) => {
+                const found = seen.includes(item.id);
+                return (
+                  <li key={item.id} className="flex items-center gap-2.5 border-b px-3.5 py-2 text-[13px] sm:odd:border-r">
+                    <span
+                      className={cn(
+                        "grid h-4 w-4 place-items-center rounded-full border transition-colors",
+                        found ? "border-success bg-success text-white" : "border-input",
+                      )}
+                    >
+                      {found ? <Icons.tick className="h-3 w-3" strokeWidth={2.4} /> : null}
+                    </span>
+                    <span className={cn("tabular-nums", found ? "font-medium" : "text-muted-foreground")}>{item.poste}</span>
+                    <span className="ml-auto truncate text-xs text-muted-foreground">
+                      <span className="sr-only">{found ? "Présent" : "Pas encore vu"} </span>
+                      {item.modele}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </section>
+      </div>
     </div>
   );
 };

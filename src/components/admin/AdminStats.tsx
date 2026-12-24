@@ -75,10 +75,10 @@ export default function AdminStats() {
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <MetricCard title="Utilisateurs" value={stats.totalUsers} icon={Icons.users} description="Profils enregistres" />
+      <MetricCard title="Utilisateurs" value={stats.totalUsers} icon={Icons.users} description="Profils enregistrés" />
       <MetricCard title="Actifs" value={stats.activeUsers} icon={Icons.activity} description="Profils actuellement actifs" tone="success" />
-      <MetricCard title="Actions du jour" value={stats.todayActions} icon={Icons.history} description="Evenements depuis minuit" />
-      <MetricCard title="Administrateurs" value={stats.adminCount} icon={Icons.admin} description="Comptes a privilege eleve" tone="warning" />
+      <MetricCard title="Actions du jour" value={stats.todayActions} icon={Icons.history} description="Événements depuis minuit" />
+      <MetricCard title="Administrateurs" value={stats.adminCount} icon={Icons.admin} description="Droits étendus" tone="warning" />
     </div>
   );
 }

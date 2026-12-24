@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 
 interface EquipmentFormProps {
@@ -92,15 +91,7 @@ export const EquipmentForm = ({ equipment, onSubmit, onCancel }: EquipmentFormPr
   };
 
   return (
-    <Card className="border-0 shadow-none">
-      <CardHeader className="px-0 pt-0">
-        <CardTitle>{equipment ? "Modifier le matériel" : "Ajouter un matériel"}</CardTitle>
-        <CardDescription>
-          Les champs marqués d'un * sont obligatoires
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="px-0">
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="poste">Numéro attribué au {isPCCategory ? 'PC' : 'matériel'} *</Label>
@@ -302,7 +293,5 @@ export const EquipmentForm = ({ equipment, onSubmit, onCancel }: EquipmentFormPr
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
   );
 };

@@ -72,16 +72,16 @@ export default function AdminLogs() {
 
   return (
     <SectionPanel
-      title="Logs systeme"
-      description="Recherche rapide, filtrage par action et export a plat."
+      title="Journal"
+      description="Connexions et modifications."
       action={
         <div className="flex flex-wrap gap-2">
           <Button onClick={exportLogs} variant="outline" size="sm">
-            <Icons.download className="h-[18px] w-[18px]" />
+            <Icons.download className="h-4 w-4" />
             Exporter
           </Button>
           <Button onClick={loadLogs} variant="outline" size="sm">
-            <Icons.refresh className={`h-[18px] w-[18px] ${loading ? "animate-spin" : ""}`} />
+            <Icons.refresh className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Actualiser
           </Button>
         </div>
@@ -90,7 +90,7 @@ export default function AdminLogs() {
       <div className="space-y-5">
         <DenseToolbar className="bg-secondary/30 shadow-none">
           <div className="relative w-full max-w-xl">
-            <Icons.search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
+            <Icons.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Rechercher dans les logs..."
               value={searchTerm}
@@ -101,7 +101,7 @@ export default function AdminLogs() {
           <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row">
             <Select value={actionFilter} onValueChange={setActionFilter}>
               <SelectTrigger className="w-full md:w-[240px]">
-                <SelectValue placeholder="Type d action" />
+                <SelectValue placeholder="Type d'action" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes les actions</SelectItem>
@@ -116,7 +116,7 @@ export default function AdminLogs() {
           </div>
         </DenseToolbar>
 
-        <div className="overflow-hidden rounded-[24px] border border-border/70 bg-card">
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
           {loading ? (
             <div className="p-6">
               <div className="glass-skeleton h-72 w-full" />

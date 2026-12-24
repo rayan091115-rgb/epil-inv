@@ -1,249 +1,232 @@
-import { memo, useMemo } from "react";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { memo, useMemo, useState } from "react";
 
-import { EmptyStatePanel, MetricCard, SectionPanel } from "@/components/app/primitives";
+import { Bars, EmptyStatePanel, PageHeader, PieceStrip, Segmented, SplitBar, Stat } from "@/components/app/primitives";
 import { Icons } from "@/components/app/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Equipment } from "@/types/equipment";
+import { getPieces, getTasks, since, type PieceKey, type TaskKind } from "@/lib/pieces";
+import { cn } from "@/lib/utils";
+import type { Equipment } from "@/types/equipment";
 
 interface DashboardProps {
   equipment: Equipment[];
+  rooms: Record<string, string>;
   isLoading?: boolean;
-  onAddEquipment?: () => void;
+  onOpen: (item: Equipment) => void;
+  onAddEquipment: () => void;
 }
 
-const CHART_COLORS = {
-  OK: "hsl(160 84% 30%)",
-  Panne: "hsl(35 92% 42%)",
-  HS: "hsl(356 72% 46%)",
+const kinds: Record<TaskKind, { label: string; className: string }> = {
+  hs: { label: "Hors service", className: "status-danger" },
+  panne: { label: "En panne", className: "status-warning" },
+  piece: { label: "Pièce", className: "status-info" },
+  fiche: { label: "Fiche", className: "bg-secondary text-muted-foreground" },
 };
 
-const MinimalTooltip = ({ active, payload, label }: any) => {
-  if (!active || !payload?.length) return null;
-
-  return (
-    <div className="rounded-2xl border border-border/70 bg-card px-3 py-2 shadow-[0_16px_40px_rgba(16,24,40,0.08)]">
-      <p className="text-sm font-medium text-foreground">{label}</p>
-      {payload.map((entry: any, index: number) => (
-        <p key={index} className="text-xs text-muted-foreground">
-          {entry.name}: <span className="font-medium text-foreground">{entry.value}</span>
-        </p>
-      ))}
-    </div>
-  );
-};
+const MONTHS = 8;
 
 const DashboardSkeleton = () => (
-  <div className="space-y-6 animate-fade-in">
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {[...Array(4)].map((_, index) => (
-        <div key={index} className="glass-skeleton h-36 w-full" />
+  <div className="space-y-4" aria-label="Chargement">
+    <div className="glass-skeleton h-11 w-64" />
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="glass-skeleton h-[92px]" />
       ))}
     </div>
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-      {[...Array(3)].map((_, index) => (
-        <div key={index} className={`glass-skeleton h-80 w-full ${index === 2 ? "xl:col-span-2" : ""}`} />
-      ))}
-    </div>
+    <div className="glass-skeleton h-96" />
   </div>
 );
 
-export const Dashboard = memo(({ equipment, isLoading, onAddEquipment }: DashboardProps) => {
+export const Dashboard = memo(({ equipment, rooms, isLoading, onOpen, onAddEquipment }: DashboardProps) => {
+  const [filter, setFilter] = useState<TaskKind | "all">("all");
+
+  const tasks = useMemo(() => getTasks(equipment), [equipment]);
+
   const stats = useMemo(() => {
-    const total = equipment.length;
-    const ok = equipment.filter((item) => item.etat === "OK").length;
-    const panne = equipment.filter((item) => item.etat === "Panne").length;
-    const hs = equipment.filter((item) => item.etat === "HS").length;
-    const okPercent = total ? ((ok / total) * 100).toFixed(1) : "0";
-
-    return { total, ok, panne, hs, okPercent };
-  }, [equipment]);
-
-  const statusData = useMemo(
-    () =>
-      [
-        { name: "OK", value: stats.ok, color: CHART_COLORS.OK },
-        { name: "Panne", value: stats.panne, color: CHART_COLORS.Panne },
-        { name: "HS", value: stats.hs, color: CHART_COLORS.HS },
-      ].filter((item) => item.value > 0),
-    [stats],
-  );
-
-  const categoryData = useMemo(
-    () =>
-      Object.entries(
-        equipment.reduce((acc, item) => {
-          acc[item.category] = (acc[item.category] || 0) + 1;
-          return acc;
-        }, {} as Record<string, number>),
-      )
-        .map(([name, count]) => ({ name, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 8),
-    [equipment],
-  );
-
-  const monthlyData = useMemo(() => {
+    const pcs = equipment.filter((item) => item.category === "PC");
+    const without = (key: PieceKey) =>
+      pcs.filter((item) => getPieces(item).some((piece) => piece.key === key && piece.state === "absent")).length;
     const now = new Date();
-    const months: { month: string; count: number }[] = [];
+    const months = Array.from({ length: MONTHS }, (_, index) => {
+      const start = new Date(now.getFullYear(), now.getMonth() - (MONTHS - 1 - index), 1);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+      return {
+        label: start.toLocaleDateString("fr-FR", { month: "long" }),
+        count: equipment.filter((item) => {
+          const created = new Date(item.createdAt);
+          return created >= start && created < end;
+        }).length,
+      };
+    });
+    const soon = Date.now() + 90 * 864e5;
 
-    for (let index = 5; index >= 0; index -= 1) {
-      const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-      const startOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-      const endOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-
-      const count = equipment.filter((item) => {
-        const created = new Date(item.createdAt);
-        return created >= startOfMonth && created <= endOfMonth;
-      }).length;
-
-      months.push({
-        month: date.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
-        count,
-      });
-    }
-
-    return months;
+    return {
+      pcs: pcs.length,
+      panne: equipment.filter((item) => item.etat === "Panne").length,
+      hs: equipment.filter((item) => item.etat === "HS").length,
+      ready: pcs.filter((item) => item.etat === "OK" && getPieces(item).every((piece) => piece.state === "present"))
+        .length,
+      disque: without("disque"),
+      ram: without("ram"),
+      alimentation: without("alimentation"),
+      systeme: without("systeme"),
+      warranty: equipment.filter((item) => {
+        const end = item.finGarantie ? new Date(item.finGarantie).getTime() : 0;
+        return end > Date.now() && end < soon;
+      }).length,
+      months,
+    };
   }, [equipment]);
 
-  if (isLoading) {
-    return <DashboardSkeleton />;
-  }
+  if (isLoading) return <DashboardSkeleton />;
 
   if (equipment.length === 0) {
     return (
       <EmptyStatePanel
-        icon={Icons.cube}
-        title="Aucun equipement"
-        description="Ajoutez du materiel pour alimenter le tableau de bord, les graphiques et les outils de verification."
+        icon={Icons.computer}
+        title="Aucun matériel pour l'instant"
+        description="Ajoutez un premier poste, ou importez le tableau des relevés au format CSV."
         action={
-          onAddEquipment ? (
-            <Button onClick={onAddEquipment}>
-              <Icons.plus className="h-[18px] w-[18px]" />
-              Ajouter un equipement
-            </Button>
-          ) : null
+          <Button onClick={onAddEquipment}>
+            <Icons.plus className="h-4 w-4" />
+            Ajouter un matériel
+          </Button>
         }
       />
     );
   }
 
+  const count = (kind: TaskKind) => tasks.filter((task) => task.kind === kind).length;
+  const shown = filter === "all" ? tasks : tasks.filter((task) => task.kind === filter);
+  const readyShare = stats.pcs ? Math.round((stats.ready / stats.pcs) * 100) : 0;
+  const month = stats.months[MONTHS - 1];
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="Parc total" value={stats.total} icon={Icons.cube} description="Equipements suivis" />
-        <MetricCard
-          title="En service"
-          value={stats.ok}
-          icon={Icons.check}
+    <div className="space-y-4">
+      <PageHeader
+        title="Vue d'ensemble"
+        description={`${equipment.length} matériels dans ${Object.keys(rooms).length} salles`}
+      />
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <Stat
+          title="PC prêts à servir"
+          value={stats.ready}
+          unit={`/ ${stats.pcs}`}
           tone="success"
-          description={`${stats.okPercent}% du parc exploitable`}
+          detail={`${readyShare} % du parc`}
+          chart={
+            <SplitBar
+              parts={[
+                { value: stats.ready, className: "bg-success" },
+                { value: stats.pcs - stats.ready, className: "bg-muted" },
+              ]}
+            />
+          }
         />
-        <MetricCard title="En panne" value={stats.panne} icon={Icons.warning} tone="warning" description="Actions a planifier" />
-        <MetricCard title="Hors service" value={stats.hs} icon={Icons.close} tone="danger" description="A remplacer" />
+        <Stat
+          title="À réparer"
+          value={stats.panne + stats.hs}
+          tone="danger"
+          detail={`${stats.panne} en panne, ${stats.hs} hors service`}
+          chart={
+            <SplitBar
+              parts={[
+                { value: stats.hs, className: "bg-destructive" },
+                { value: stats.panne, className: "bg-amber-500" },
+                { value: equipment.length - stats.panne - stats.hs, className: "bg-muted" },
+              ]}
+            />
+          }
+        />
+        <Stat
+          className="col-span-2 sm:col-span-1 xl:col-span-2"
+          title="Matériel ajouté"
+          value={month.count}
+          detail={`en ${month.label}`}
+          chart={<Bars values={stats.months.map((entry) => entry.count)} labels={stats.months.map((entry) => entry.label)} />}
+        />
+        <Stat title="Sans disque dur" value={stats.disque} tone={stats.disque ? "info" : "default"} detail={`sur ${stats.pcs} PC`}
+          chart={
+            <SplitBar
+              parts={[
+                { value: stats.disque, className: "bg-info" },
+                { value: stats.pcs - stats.disque, className: "bg-muted" },
+              ]}
+            />
+          }
+        />
+        <Stat title="Sans mémoire" value={stats.ram} tone={stats.ram ? "info" : "default"} detail={`sur ${stats.pcs} PC`}
+          chart={
+            <SplitBar
+              parts={[
+                { value: stats.ram, className: "bg-info" },
+                { value: stats.pcs - stats.ram, className: "bg-muted" },
+              ]}
+            />
+          }
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <SectionPanel title="Etat du parc" description="Lecture immediate de la repartition par statut.">
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="h-[260px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={70}
-                    outerRadius={100}
-                    paddingAngle={4}
-                    dataKey="value"
-                    strokeWidth={0}
-                  >
-                    {statusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<MinimalTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex flex-col justify-center gap-3">
-              {statusData.map((item) => (
-                <div key={item.name} className="rounded-2xl border border-border/70 bg-secondary/40 p-4">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                    <span className="text-sm font-medium text-foreground">{item.name}</span>
-                  </div>
-                  <p className="text-2xl font-semibold text-foreground">{item.value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </SectionPanel>
+      <section className="rounded-lg border">
+        <header className="flex flex-col gap-2 px-3.5 py-3 xl:flex-row xl:items-center xl:justify-between">
+          <h2 className="text-sm font-semibold">
+            À traiter <span className="ml-1 font-normal tabular-nums text-muted-foreground">{tasks.length}</span>
+          </h2>
+          <Segmented<TaskKind | "all">
+            label="Filtrer les tâches"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: "Tout", count: tasks.length },
+              { value: "hs", label: "Hors service", count: count("hs") },
+              { value: "panne", label: "En panne", count: count("panne") },
+              { value: "piece", label: "Pièce à remonter", count: count("piece") },
+              { value: "fiche", label: "Fiche à compléter", count: count("fiche") },
+            ]}
+          />
+        </header>
 
-        <SectionPanel title="Categories principales" description="Top 8 des familles d equipements les plus presentes.">
-          <div className="h-[320px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal vertical={false} stroke="hsl(var(--border))" />
-                <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={90}
-                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
-                />
-                <Tooltip content={<MinimalTooltip />} />
-                <Bar dataKey="count" fill="hsl(var(--foreground))" radius={[0, 8, 8, 0]} name="Quantite" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </SectionPanel>
-
-        <SectionPanel
-          className="xl:col-span-2"
-          title="Evolution du parc"
-          description="Nouveaux equipements ajoutes sur les 6 derniers mois."
-        >
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyData}>
-                <defs>
-                  <linearGradient id="dashboardArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--foreground))" stopOpacity={0.16} />
-                    <stop offset="95%" stopColor="hsl(var(--foreground))" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                <Tooltip content={<MinimalTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="count"
-                  stroke="hsl(var(--foreground))"
-                  strokeWidth={2.4}
-                  fill="url(#dashboardArea)"
-                  name="Equipements"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </SectionPanel>
-      </div>
+        {shown.length === 0 ? (
+          <p className="border-t px-4 py-10 text-center text-[13px] text-muted-foreground">Rien à traiter ici.</p>
+        ) : (
+          <ul>
+            {shown.map(({ item, kind, title, action }) => (
+              <li key={item.id} className="border-t">
+                <button
+                  type="button"
+                  onClick={() => onOpen(item)}
+                  className="group grid w-full grid-cols-[1fr_auto] items-center gap-x-4 px-3.5 py-2 text-left hover:bg-secondary/60 md:grid-cols-[92px_64px_minmax(0,1fr)_auto] xl:grid-cols-[92px_64px_minmax(0,1fr)_auto_56px_170px]"
+                >
+                  <Badge variant="outline" className={cn("hidden w-fit py-0.5 font-medium md:inline-flex", kinds[kind].className)}>
+                    {kinds[kind].label}
+                  </Badge>
+                  <span className="hidden text-[13px] tabular-nums md:block">{item.poste}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-medium">
+                      <span className="md:hidden">{item.poste} · </span>
+                      {title}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[item.marque && `${item.marque} ${item.modele ?? ""}`, item.locationId && rooms[item.locationId]]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <PieceStrip item={item} className="max-sm:hidden" />
+                  <span className="hidden text-right text-xs tabular-nums text-muted-foreground xl:block">
+                    {since(item.updatedAt)}
+                  </span>
+                  <span className="hidden items-center justify-end gap-2 text-[13px] xl:flex">
+                    {action}
+                    <Icons.arrow className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 });
