@@ -28,13 +28,13 @@ const queryClient = new QueryClient({
 const ConfigError = () => (
   <PageShell className="flex items-center justify-center">
     <div className="glass-card w-full max-w-xl p-8 text-center">
-      <IconBadge icon="warning" className="mx-auto mb-4 h-16 w-16 rounded-[22px]" iconClassName="h-7 w-7" />
+      <IconBadge icon="warning" className="mx-auto mb-4 h-16 w-16 rounded-xl" iconClassName="h-7 w-7" />
       <h1 className="mb-2 text-2xl font-semibold text-foreground">Configuration requise</h1>
       <p className="mb-5 text-sm text-muted-foreground">
         Supabase n est pas configure. Creez un fichier <code className="rounded bg-secondary px-2 py-1">.env</code> a
         la racine avec les variables suivantes :
       </p>
-      <div className="mb-4 rounded-[20px] bg-secondary/60 p-4 text-left text-xs font-mono">
+      <div className="mb-4 rounded-xl bg-secondary/60 p-4 text-left text-xs font-mono">
         <p className="text-foreground">
           VITE_SUPABASE_URL=<span className="text-muted-foreground">votre-url-supabase</span>
         </p>
@@ -64,14 +64,14 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
       return (
         <PageShell className="flex items-center justify-center">
           <div className="glass-card w-full max-w-md p-8 text-center">
-            <IconBadge icon="warning" className="mx-auto mb-4 h-16 w-16 rounded-[22px]" iconClassName="h-7 w-7" />
+            <IconBadge icon="warning" className="mx-auto mb-4 h-16 w-16 rounded-xl" iconClassName="h-7 w-7" />
             <h1 className="mb-2 text-2xl font-semibold text-foreground">Erreur inattendue</h1>
             <p className="mb-5 text-sm text-muted-foreground">{this.state.error?.message}</p>
             <button
               onClick={() => window.location.reload()}
               className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
-              <Icons.refresh className="mr-2 h-[18px] w-[18px]" />
+              <Icons.refresh className="mr-2 h-4 w-4" />
               Recharger
             </button>
           </div>
@@ -98,6 +98,7 @@ const App = () => {
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Index />} />
+                <Route path="/equip/:id" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route
                   path="/admin"
@@ -106,7 +107,7 @@ const App = () => {
                       fallback={
                         <PageShell className="flex items-center justify-center">
                           <div className="glass-card flex items-center gap-3 px-5 py-4 text-foreground">
-                            <Icons.refresh className="h-[18px] w-[18px] animate-spin" />
+                            <Icons.refresh className="h-4 w-4 animate-spin" />
                             Chargement...
                           </div>
                         </PageShell>

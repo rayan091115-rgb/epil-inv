@@ -18,7 +18,7 @@ export const StatCard = ({ title, value, icon: Icon, description }: StatCardProp
             <p className="text-3xl font-bold mt-2">{value}</p>
             {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
           </div>
-          <div className="p-3 bg-muted rounded-2xl">
+          <div className="p-3 bg-muted rounded-lg">
             <Icon className="h-6 w-6" />
           </div>
         </div>

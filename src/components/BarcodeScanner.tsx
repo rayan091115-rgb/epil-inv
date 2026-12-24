@@ -31,7 +31,7 @@ export const BarcodeScanner = ({ onScan }: BarcodeScannerProps) => {
 
       setIsScanning(true);
     } catch (currentError) {
-      setError("Impossible d acceder a la camera");
+      setError("Impossible d'accéder à la caméra");
       console.error("Error starting scanner:", currentError);
     }
   };
@@ -60,18 +60,18 @@ export const BarcodeScanner = ({ onScan }: BarcodeScannerProps) => {
     <div className="relative">
       {!isScanning ? (
         <Button type="button" variant="outline" size="icon" onClick={startScanning} title="Scanner un code-barres">
-          <Icons.camera className="h-[18px] w-[18px]" />
+          <Icons.camera className="h-4 w-4" />
         </Button>
       ) : (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[28px] border border-border/70 bg-background p-5 shadow-[0_28px_80px_rgba(16,24,40,0.18)]">
+          <div className="w-full max-w-md rounded-xl border border-border/70 bg-background p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-foreground">Scanner le code-barres</h3>
               <Button variant="ghost" size="icon" onClick={stopScanning} aria-label="Fermer le scanner">
-                <Icons.close className="h-[18px] w-[18px]" />
+                <Icons.close className="h-4 w-4" />
               </Button>
             </div>
-            <div id="barcode-reader" className="w-full overflow-hidden rounded-[20px]" />
+            <div id="barcode-reader" className="w-full overflow-hidden rounded-xl" />
             {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
           </div>
         </div>

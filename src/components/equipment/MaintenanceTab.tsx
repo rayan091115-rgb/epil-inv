@@ -55,8 +55,8 @@ export const MaintenanceTab = ({ equipmentId }: MaintenanceTabProps) => {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-32 w-full rounded-2xl" />
-        <Skeleton className="h-32 w-full rounded-2xl" />
+        <Skeleton className="h-32 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
       </div>
     );
   }
@@ -66,7 +66,7 @@ export const MaintenanceTab = ({ equipmentId }: MaintenanceTabProps) => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-lg font-semibold text-foreground">Historique de maintenance</h3>
         <Button size="sm" onClick={() => setShowForm((value) => !value)}>
-          <Icons.plus className="h-[18px] w-[18px]" />
+          <Icons.plus className="h-4 w-4" />
           Nouveau rapport
         </Button>
       </div>
@@ -79,24 +79,24 @@ export const MaintenanceTab = ({ equipmentId }: MaintenanceTabProps) => {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="description">Description du probleme *</Label>
+                <Label htmlFor="description">Description du problème *</Label>
                 <Textarea
                   id="description"
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Decrivez le probleme rencontre..."
+                  placeholder="Décrivez le problème rencontré..."
                   required
                   rows={3}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="actions">Actions effectuees</Label>
+                <Label htmlFor="actions">Actions effectuées</Label>
                 <Textarea
                   id="actions"
                   value={actions}
                   onChange={(event) => setActions(event.target.value)}
-                  placeholder="Decrivez les actions de maintenance..."
+                  placeholder="Décrivez les actions de maintenance..."
                   rows={3}
                 />
               </div>
@@ -110,8 +110,8 @@ export const MaintenanceTab = ({ equipmentId }: MaintenanceTabProps) => {
                   <SelectContent>
                     <SelectItem value="ouvert">Ouvert</SelectItem>
                     <SelectItem value="en_cours">En cours</SelectItem>
-                    <SelectItem value="resolu">Resolu</SelectItem>
-                    <SelectItem value="ferme">Ferme</SelectItem>
+                    <SelectItem value="resolu">Résolu</SelectItem>
+                    <SelectItem value="ferme">Fermé</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -145,7 +145,7 @@ export const MaintenanceTab = ({ equipmentId }: MaintenanceTabProps) => {
                       {log.profiles?.full_name || log.profiles?.email || "Utilisateur inconnu"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {format(new Date(log.report_date), "dd MMMM yyyy 'a' HH:mm", { locale: fr })}
+                      {format(new Date(log.report_date), "dd MMMM yyyy 'à' HH:mm", { locale: fr })}
                     </p>
                   </div>
                   {getStatusBadge(log.status)}
@@ -153,7 +153,7 @@ export const MaintenanceTab = ({ equipmentId }: MaintenanceTabProps) => {
 
                 <div className="space-y-3">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Probleme</p>
+                    <p className="text-sm font-medium text-muted-foreground">Problème</p>
                     <p className="text-sm text-foreground">{log.description_probleme}</p>
                   </div>
                   {log.actions_effectuees ? (

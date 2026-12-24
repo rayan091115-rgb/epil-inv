@@ -54,13 +54,13 @@ export default function AdminRoles() {
   };
 
   const PermissionIcon = ({ granted }: { granted: boolean }) => {
-    if (granted) return <Icons.check className="mx-auto h-[18px] w-[18px] text-emerald-600" />;
-    return <Icons.close className="mx-auto h-[18px] w-[18px] text-muted-foreground" />;
+    if (granted) return <Icons.check className="mx-auto h-4 w-4 text-emerald-600" />;
+    return <Icons.close className="mx-auto h-4 w-4 text-muted-foreground" />;
   };
 
   return (
-    <SectionPanel title="Roles et permissions" description="Vue de lecture des droits par ressource et par role.">
-      <div className="overflow-hidden rounded-[24px] border border-border/70 bg-card">
+    <SectionPanel title="Rôles et permissions">
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
         {loading ? (
           <div className="p-6">
             <div className="glass-skeleton h-72 w-full" />

@@ -24,7 +24,7 @@ export default function AdminCredentialsModal({ open, onOpenChange, credentials 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-rose-700">
-            <Icons.warning className="h-[18px] w-[18px]" />
+            <Icons.warning className="h-4 w-4" />
             Identifiants administrateur
           </DialogTitle>
           <DialogDescription>
@@ -33,7 +33,7 @@ export default function AdminCredentialsModal({ open, onOpenChange, credentials 
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="space-y-3 rounded-[24px] bg-secondary/40 p-4">
+          <div className="space-y-3 rounded-xl bg-secondary/40 p-4">
             {[
               { label: "Email", value: credentials.email },
               { label: "Mot de passe", value: credentials.password },
@@ -42,7 +42,7 @@ export default function AdminCredentialsModal({ open, onOpenChange, credentials 
               <div key={item.label}>
                 <label className="text-sm font-medium text-foreground">{item.label}</label>
                 <div className="mt-1 flex items-center gap-2">
-                  <code className="flex-1 rounded-[14px] border border-border/70 bg-background px-3 py-2 text-sm break-all">
+                  <code className="flex-1 rounded-lg border border-border/70 bg-background px-3 py-2 text-sm break-all">
                     {item.value}
                   </code>
                   <Button size="sm" variant="outline" onClick={() => copyToClipboard(item.value, item.label)}>
@@ -53,7 +53,7 @@ export default function AdminCredentialsModal({ open, onOpenChange, credentials 
             ))}
           </div>
 
-          <div className="rounded-[24px] border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
             <strong>Important :</strong> ces identifiants donnent un acces complet au systeme.
           </div>
 

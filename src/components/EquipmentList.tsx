@@ -1,20 +1,24 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
 
-import { DenseToolbar, SectionPanel, SurfaceBadge } from "@/components/app/primitives";
+import { EtatBadge, PageHeader, PieceStrip, Segmented } from "@/components/app/primitives";
 import { Icons } from "@/components/app/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/use-toast";
+import { byPoste, since } from "@/lib/pieces";
 import { qrGenerator } from "@/lib/qr-generator";
+import { cn } from "@/lib/utils";
 import { Equipment } from "@/types/equipment";
 
 interface EquipmentListProps {
   equipment: Equipment[];
+  rooms: Record<string, string>;
+  selectedId?: string;
+  actions?: ReactNode;
   onEdit: (equipment: Equipment) => void;
   onDelete: (id: string) => void;
   onEquipmentClick?: (equipment: Equipment) => void;
@@ -22,16 +26,11 @@ interface EquipmentListProps {
 
 const ITEMS_PER_PAGE = 25;
 
-const statusClassNames: Record<string, string> = {
-  OK: "status-ok",
-  Panne: "status-warning",
-  HS: "status-danger",
-};
-
-export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipmentClick }: EquipmentListProps) => {
+export const EquipmentList = memo(({ equipment = [], rooms, selectedId, actions, onEdit, onDelete, onEquipmentClick }: EquipmentListProps) => {
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterRoom, setFilterRoom] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<Equipment["etat"] | "all">("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedQR, setSelectedQR] = useState<{ url: string; name: string } | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
@@ -43,23 +42,28 @@ export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipme
     return Array.from(values).sort();
   }, [safeEquipment]);
 
-  const filtered = useMemo(() => {
-    const normalizedSearch = search.toLowerCase().trim();
+  const beforeStatus = useMemo(() => {
+    const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
 
-    return safeEquipment.filter((item) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        item.poste?.toLowerCase().includes(normalizedSearch) ||
-        item.marque?.toLowerCase().includes(normalizedSearch) ||
-        item.modele?.toLowerCase().includes(normalizedSearch) ||
-        item.numeroSerie?.toLowerCase().includes(normalizedSearch);
+    return safeEquipment
+      .filter((item) => {
+        const text = [item.poste, item.marque, item.modele, item.numeroSerie, item.processeur, item.os, item.adresseMac]
+          .join(" ")
+          .toLowerCase();
 
-      const matchesCategory = filterCategory === "all" || item.category === filterCategory;
-      const matchesStatus = filterStatus === "all" || item.etat === filterStatus;
+        return (
+          words.every((word) => text.includes(word)) &&
+          (filterCategory === "all" || item.category === filterCategory) &&
+          (filterRoom === "all" || item.locationId === filterRoom)
+        );
+      })
+      .sort(byPoste);
+  }, [filterCategory, filterRoom, safeEquipment, search]);
 
-      return matchesSearch && matchesCategory && matchesStatus;
-    });
-  }, [filterCategory, filterStatus, safeEquipment, search]);
+  const filtered = useMemo(
+    () => (filterStatus === "all" ? beforeStatus : beforeStatus.filter((item) => item.etat === filterStatus)),
+    [beforeStatus, filterStatus],
+  );
 
   const paginatedItems = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -71,15 +75,15 @@ export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipme
   const handleDownloadAllQR = useCallback(async () => {
     try {
       toast({
-        title: "Generation en cours",
-        description: "Preparation de l archive ZIP...",
+        title: "Génération en cours",
+        description: "Préparation de l'archive ZIP…",
       });
 
       await qrGenerator.downloadMultipleQR(filtered.map((item) => ({ id: item.id, poste: item.poste })));
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Impossible de generer l archive",
+        description: "Impossible de générer l'archive",
         variant: "destructive",
       });
     }
@@ -92,7 +96,7 @@ export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipme
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Impossible de generer le QR code",
+        description: "Impossible de générer le QR code",
         variant: "destructive",
       });
     }
@@ -103,209 +107,204 @@ export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipme
 
     qrGenerator.downloadQR(selectedQR.url, `QR_${selectedQR.name}`);
     toast({
-      title: "QR telecharge",
-      description: `Le QR code pour ${selectedQR.name} a ete telecharge.`,
+      title: "QR code téléchargé",
+      description: `Le QR code pour ${selectedQR.name} a été téléchargé.`,
     });
   }, [selectedQR]);
 
-  const getStatusBadge = useCallback((status: string) => {
-    return (
-      <Badge variant="outline" className={statusClassNames[status] || "border-border bg-background text-foreground"}>
-        {status}
-      </Badge>
-    );
-  }, []);
+  const etats = (["OK", "Panne", "HS"] as const).map((etat) => ({
+    value: etat,
+    label: { OK: "En service", Panne: "En panne", HS: "Hors service" }[etat],
+    count: beforeStatus.filter((item) => item.etat === etat).length,
+  }));
+
+  const reset = () => {
+    setSearch("");
+    setFilterCategory("all");
+    setFilterRoom("all");
+    setFilterStatus("all");
+    setCurrentPage(1);
+  };
 
   return (
-    <SectionPanel
-      title="Inventaire du materiel"
-      description="Filtrez, consultez et agissez sur le parc avec une table plus dense et mieux alignee."
-      action={
-        filtered.length > 0 ? (
-          <Button variant="outline" size="sm" onClick={handleDownloadAllQR}>
-            <Icons.download className="h-[18px] w-[18px]" />
-            QR ZIP
-          </Button>
-        ) : null
-      }
-    >
-      <div className="space-y-5">
-        <DenseToolbar className="bg-secondary/30 shadow-none">
-          <div className="relative w-full max-w-xl">
-            <Icons.search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Rechercher un poste, une marque ou un numero de serie..."
-              aria-label="Rechercher du materiel"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setCurrentPage(1);
-              }}
-              className="pl-10"
-            />
-          </div>
-          <div className="flex w-full flex-col gap-3 lg:w-auto lg:flex-row">
-            <Select
-              value={filterCategory}
-              onValueChange={(value) => {
-                setFilterCategory(value);
-                setCurrentPage(1);
-              }}
-            >
-              <SelectTrigger className="w-full lg:w-[200px]" aria-label="Filtrer par categorie">
-                <SelectValue placeholder="Categorie" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toutes les categories</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <div className="space-y-3">
+      <PageHeader
+        title="Matériel"
+        description={`${filtered.length} sur ${safeEquipment.length}`}
+        actions={
+          <>
+            {actions}
+            <Button variant="outline" size="sm" onClick={handleDownloadAllQR} disabled={filtered.length === 0}>
+              <Icons.download className="h-4 w-4" />
+              QR codes (ZIP)
+            </Button>
+          </>
+        }
+      />
 
-            <Select
-              value={filterStatus}
-              onValueChange={(value) => {
-                setFilterStatus(value);
-                setCurrentPage(1);
-              }}
-            >
-              <SelectTrigger className="w-full lg:w-[170px]" aria-label="Filtrer par etat">
-                <SelectValue placeholder="Etat" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les etats</SelectItem>
-                <SelectItem value="OK">OK</SelectItem>
-                <SelectItem value="Panne">Panne</SelectItem>
-                <SelectItem value="HS">HS</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </DenseToolbar>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <SurfaceBadge>{filtered.length} resultat(s)</SurfaceBadge>
-          <SurfaceBadge>{categories.length} categorie(s)</SurfaceBadge>
-          <SurfaceBadge>{safeEquipment.length} total inventorie</SurfaceBadge>
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented<Equipment["etat"] | "all">
+          label="État"
+          value={filterStatus}
+          onChange={(value) => {
+            setFilterStatus(value);
+            setCurrentPage(1);
+          }}
+          options={[{ value: "all", label: "Tous", count: beforeStatus.length }, ...etats]}
+        />
+        <div className="relative min-w-[180px] flex-1">
+          <Icons.search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Poste, modèle, n° de série, adresse MAC"
+            aria-label="Rechercher du matériel"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setCurrentPage(1);
+            }}
+            className="h-8 pl-8 text-[13px]"
+          />
         </div>
-
-        <div className="overflow-hidden rounded-[24px] border border-border/70 bg-card">
-          <Table aria-label="Liste du materiel">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Poste</TableHead>
-                <TableHead>Categorie</TableHead>
-                <TableHead>Marque</TableHead>
-                <TableHead>Etat</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedItems.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
-                    Aucun materiel trouve avec ces filtres.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedItems.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    className="cursor-pointer"
-                    onClick={() => {
-                      onEquipmentClick?.(item);
-                    }}
-                  >
-                    <TableCell className="min-w-[220px]">
-                      <div className="space-y-1">
-                        <p className="font-medium text-foreground">{item.poste}</p>
-                        <p className="text-xs text-muted-foreground">{item.numeroSerie || "Numero de serie non renseigne"}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>{item.category}</TableCell>
-                    <TableCell>{item.marque || "-"}</TableCell>
-                    <TableCell>{getStatusBadge(item.etat)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2" onClick={(event) => event.stopPropagation()}>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          aria-label={`Voir le QR code de ${item.poste}`}
-                          onClick={() => handleViewQR(item)}
-                        >
-                          <Icons.qr className="h-[18px] w-[18px]" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          aria-label={`Modifier ${item.poste}`}
-                          onClick={() => onEdit(item)}
-                        >
-                          <Icons.edit className="h-[18px] w-[18px]" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          aria-label={`Supprimer ${item.poste}`}
-                          onClick={() => setDeleteConfirm({ id: item.id, name: item.poste })}
-                        >
-                          <Icons.trash className="h-[18px] w-[18px]" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        {filtered.length > 0 ? (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              Page <span className="font-medium text-foreground">{currentPage}</span> sur {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                disabled={currentPage === 1}
-              >
-                <Icons.previous className="h-[18px] w-[18px]" />
-                Precedent
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                disabled={currentPage === totalPages}
-              >
-                Suivant
-                <Icons.next className="h-[18px] w-[18px]" />
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        {[
+          { label: "Catégorie", all: "Toutes catégories", value: filterCategory, set: setFilterCategory, options: categories.map((name) => [name, name]) },
+          { label: "Salle", all: "Toutes les salles", value: filterRoom, set: setFilterRoom, options: Object.entries(rooms) },
+        ].map((select) => (
+          <Select
+            key={select.label}
+            value={select.value}
+            onValueChange={(value) => {
+              select.set(value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="h-8 w-[184px] text-[13px]" aria-label={select.label}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{select.all}</SelectItem>
+              {select.options.map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ))}
       </div>
 
+      <div className="overflow-hidden rounded-lg border">
+        <Table aria-label="Liste du matériel">
+          <TableHeader className="bg-secondary/70">
+            <TableRow>
+              <TableHead>Poste</TableHead>
+              <TableHead className="max-md:hidden">Modèle</TableHead>
+              <TableHead className="max-lg:hidden">Salle</TableHead>
+              <TableHead className="max-sm:hidden">Pièces</TableHead>
+              <TableHead>État</TableHead>
+              <TableHead className="text-right max-lg:hidden">Modifié il y a</TableHead>
+              <TableHead className="w-[112px]">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {paginatedItems.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-14 text-center text-[13px] text-muted-foreground">
+                  Aucun matériel ne correspond à ces filtres.
+                  <Button variant="link" size="sm" onClick={reset}>
+                    Tout afficher
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ) : (
+              paginatedItems.map((item) => (
+                <TableRow
+                  key={item.id}
+                  data-state={item.id === selectedId ? "selected" : undefined}
+                  className="group cursor-pointer text-[13px]"
+                  onClick={() => onEquipmentClick?.(item)}
+                >
+                  <TableCell className="whitespace-nowrap py-1.5">
+                    <button type="button" className="font-medium tabular-nums">
+                      {item.poste}
+                    </button>
+                  </TableCell>
+                  <TableCell className="py-1.5 max-md:hidden">
+                    {item.marque ?? "—"} <span className="text-muted-foreground">{item.modele}</span>
+                  </TableCell>
+                  <TableCell className="py-1.5 text-muted-foreground max-lg:hidden">
+                    {(item.locationId && rooms[item.locationId]) || "—"}
+                  </TableCell>
+                  <TableCell className="py-1.5 max-sm:hidden">
+                    <PieceStrip item={item} />
+                  </TableCell>
+                  <TableCell className="py-1.5">
+                    <EtatBadge etat={item.etat} />
+                  </TableCell>
+                  <TableCell className="py-1.5 text-right tabular-nums text-muted-foreground max-lg:hidden">
+                    {since(item.updatedAt)}
+                  </TableCell>
+                  <TableCell className="py-1" onClick={(event) => event.stopPropagation()}>
+                    <div
+                      className={cn(
+                        "flex justify-end text-muted-foreground lg:opacity-0 lg:transition-opacity",
+                        "lg:group-hover:opacity-100 lg:focus-within:opacity-100",
+                      )}
+                    >
+                      <Button size="icon" variant="ghost" aria-label={`QR code de ${item.poste}`} onClick={() => handleViewQR(item)}>
+                        <Icons.qr className="h-4 w-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" aria-label={`Modifier ${item.poste}`} onClick={() => onEdit(item)}>
+                        <Icons.edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="max-lg:hidden"
+                        aria-label={`Supprimer ${item.poste}`}
+                        onClick={() => setDeleteConfirm({ id: item.id, name: item.poste })}
+                      >
+                        <Icons.trash className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between text-[13px] text-muted-foreground">
+          <p className="tabular-nums">
+            Page {currentPage} sur {totalPages}
+          </p>
+          <div className="flex gap-1.5">
+            <Button size="sm" variant="outline" onClick={() => setCurrentPage((page) => page - 1)} disabled={currentPage === 1}>
+              Précédent
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setCurrentPage((page) => page + 1)} disabled={currentPage === totalPages}>
+              Suivant
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       <Dialog open={!!selectedQR} onOpenChange={() => setSelectedQR(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xs">
           <DialogHeader>
-            <DialogTitle>QR code - {selectedQR?.name}</DialogTitle>
+            <DialogTitle>{selectedQR?.name}</DialogTitle>
           </DialogHeader>
           {selectedQR ? (
-            <div className="space-y-5">
-              <div className="rounded-[24px] border border-border/70 bg-secondary/30 p-6">
-                <img src={selectedQR.url} alt="QR code" className="mx-auto w-full max-w-sm" />
-              </div>
-              <Button onClick={handleDownloadQR} className="w-full">
-                <Icons.download className="h-[18px] w-[18px]" />
-                Telecharger le QR code
+            <>
+              <img src={selectedQR.url} alt={`QR code de ${selectedQR.name}`} className="w-full rounded-lg border" />
+              <Button onClick={handleDownloadQR}>
+                <Icons.download className="h-4 w-4" />
+                Télécharger
               </Button>
-            </div>
+            </>
           ) : null}
         </DialogContent>
       </Dialog>
@@ -313,21 +312,14 @@ export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipme
       <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
-            <AlertDialogDescription>
-              Voulez-vous vraiment supprimer l equipement "{deleteConfirm?.name}" ? Cette action est irreversible.
-            </AlertDialogDescription>
+            <AlertDialogTitle>Supprimer {deleteConfirm?.name} ?</AlertDialogTitle>
+            <AlertDialogDescription>La fiche et son historique seront effacés définitivement.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (!deleteConfirm) return;
-                onDelete(deleteConfirm.id);
-                toast({
-                  title: "Equipement supprime",
-                  description: `${deleteConfirm.name} a ete retire de l inventaire.`,
-                });
+                if (deleteConfirm) onDelete(deleteConfirm.id);
                 setDeleteConfirm(null);
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -337,7 +329,7 @@ export const EquipmentList = memo(({ equipment = [], onEdit, onDelete, onEquipme
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SectionPanel>
+    </div>
   );
 });
 

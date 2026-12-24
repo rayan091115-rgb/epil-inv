@@ -25,7 +25,7 @@ const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
   user_suspended: { label: "Suspension", tone: "status-danger" },
   user_activated: { label: "Activation", tone: "status-ok" },
   user_deleted: { label: "Suppression utilisateur", tone: "status-danger" },
-  equipment_created: { label: "Equipement cree", tone: "status-ok" },
+  equipment_created: { label: "Matériel ajouté", tone: "status-ok" },
   equipment_updated: { label: "Equipement modifie", tone: "status-warning" },
   equipment_deleted: { label: "Equipement supprime", tone: "status-danger" },
 };
@@ -56,18 +56,18 @@ export default function AdminActivity() {
 
   return (
     <SectionPanel
-      title="Activite recente"
-      description="50 derniers evenements systeme, mis a jour automatiquement."
+      title="Activité récente"
+      description="Les 50 dernières actions."
       action={<SurfaceBadge>{logs.length} evenement(s)</SurfaceBadge>}
     >
       {isLoading ? (
         <div className="glass-skeleton h-[420px] w-full" />
       ) : error ? (
-        <div className="rounded-[24px] border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
           Erreur lors du chargement des logs.
         </div>
       ) : logs.length === 0 ? (
-        <div className="rounded-[24px] border border-dashed border-border p-8 text-center text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">
           Aucune activite recente.
         </div>
       ) : (
@@ -77,7 +77,7 @@ export default function AdminActivity() {
               const config = ACTION_LABELS[log.action] || { label: log.action, tone: "border-border bg-background text-foreground" };
 
               return (
-                <div key={log.id} className="rounded-[22px] border border-border/70 bg-secondary/30 p-4">
+                <div key={log.id} className="rounded-xl border border-border/70 bg-secondary/30 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -89,13 +89,13 @@ export default function AdminActivity() {
                         </span>
                       </div>
                       {log.details && Object.keys(log.details).length > 0 ? (
-                        <div className="rounded-2xl border border-border/60 bg-background/80 px-3 py-2 text-xs text-muted-foreground">
+                        <div className="rounded-lg border border-border/60 bg-background/80 px-3 py-2 text-xs text-muted-foreground">
                           {JSON.stringify(log.details)}
                         </div>
                       ) : null}
                     </div>
                     <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-                      <Icons.clock className="h-[18px] w-[18px]" />
+                      <Icons.clock className="h-4 w-4" />
                       {formatDistanceToNow(new Date(log.created_at), { addSuffix: true, locale: fr })}
                     </div>
                   </div>

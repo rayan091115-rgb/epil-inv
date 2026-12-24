@@ -21,10 +21,10 @@ interface AdminDashboardProps {
 const adminTabs = [
   { value: "stats", label: "Statistiques", icon: Icons.activity },
   { value: "users", label: "Utilisateurs", icon: Icons.users },
-  { value: "logs", label: "Logs", icon: Icons.notes },
-  { value: "roles", label: "Roles", icon: Icons.admin },
-  { value: "activity", label: "Activite", icon: Icons.history },
-  { value: "settings", label: "Parametres", icon: Icons.settings },
+  { value: "logs", label: "Journal", icon: Icons.notes },
+  { value: "roles", label: "Rôles", icon: Icons.admin },
+  { value: "activity", label: "Activité", icon: Icons.history },
+  { value: "settings", label: "Paramètres", icon: Icons.settings },
 ] as const;
 
 const AdminDashboard = ({ embedded = false }: AdminDashboardProps) => {
@@ -39,12 +39,12 @@ const AdminDashboard = ({ embedded = false }: AdminDashboardProps) => {
   }, []);
 
   useEffect(() => {
-    if (!roleLoading && !isAdmin) {
+    if (user && !roleLoading && !isAdmin) {
       navigate("/");
     }
-  }, [isAdmin, navigate, roleLoading]);
+  }, [isAdmin, navigate, roleLoading, user]);
 
-  if (roleLoading) {
+  if (!user || roleLoading) {
     return (
       <div className="flex min-h-[240px] items-center justify-center">
         <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-foreground/15 border-t-foreground" />
@@ -59,21 +59,21 @@ const AdminDashboard = ({ embedded = false }: AdminDashboardProps) => {
   const content = (
     <div className="space-y-6">
       <PageHeader
-        title="Espace administrateur"
-        description="Vue unifiee pour la supervision du parc, des utilisateurs et de la securite."
+        title="Administration"
+        description="Comptes, rôles et journal d'activité."
         icon={Icons.admin}
         meta={
           <>
             <SurfaceBadge>Administration</SurfaceBadge>
-            <SurfaceBadge>{embedded ? "Depuis l accueil" : "Route dediee"}</SurfaceBadge>
+            <SurfaceBadge>{embedded ? "Depuis l'accueil" : "Page dédiée"}</SurfaceBadge>
           </>
         }
         actions={
           !embedded ? (
             <Button variant="outline" size="sm" asChild>
               <Link to="/">
-                <Icons.previous className="h-[18px] w-[18px]" />
-                Retour a l accueil
+                <Icons.previous className="h-4 w-4" />
+                Retour à l'accueil
               </Link>
             </Button>
           ) : undefined
@@ -81,10 +81,10 @@ const AdminDashboard = ({ embedded = false }: AdminDashboardProps) => {
       />
 
       <Tabs defaultValue="stats" className="space-y-6">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 lg:grid-cols-6">
+        <TabsList className="flex h-auto w-fit max-w-full flex-wrap">
           {adminTabs.map(({ value, label, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className="min-h-[52px] gap-2">
-              <Icon className="h-[18px] w-[18px]" />
+            <TabsTrigger key={value} value={value} className="gap-2">
+              <Icon className="h-4 w-4" />
               <span>{label}</span>
             </TabsTrigger>
           ))}

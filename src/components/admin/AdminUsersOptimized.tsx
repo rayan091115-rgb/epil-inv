@@ -180,11 +180,11 @@ export default function AdminUsersOptimized() {
 
   return (
     <SectionPanel
-      title="Gestion des utilisateurs"
-      description="Recherche, roles, statut et suppression depuis une seule table."
+      title="Utilisateurs"
+
       action={
         <Button onClick={() => refetch()} variant="outline" size="sm" disabled={isLoading}>
-          <Icons.refresh className={`h-[18px] w-[18px] ${isLoading ? "animate-spin" : ""}`} />
+          <Icons.refresh className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
           Actualiser
         </Button>
       }
@@ -192,7 +192,7 @@ export default function AdminUsersOptimized() {
       <div className="space-y-5">
         <DenseToolbar className="bg-secondary/30 shadow-none">
           <div className="relative w-full max-w-xl">
-            <Icons.search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
+            <Icons.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Rechercher un utilisateur..."
               value={searchTerm}
@@ -218,7 +218,7 @@ export default function AdminUsersOptimized() {
           </Badge>
         </div>
 
-        <div className="overflow-hidden rounded-[24px] border border-border/70 bg-card">
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -260,13 +260,13 @@ export default function AdminUsersOptimized() {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" aria-label={`Actions pour ${user.email}`}>
-                            <Icons.more className="h-[18px] w-[18px]" />
+                            <Icons.more className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-52">
                           <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
-                              <Icons.admin className="mr-2 h-[18px] w-[18px]" />
+                              <Icons.admin className="mr-2 h-4 w-4" />
                               Changer le role
                             </DropdownMenuSubTrigger>
                             <DropdownMenuSubContent>
@@ -289,7 +289,7 @@ export default function AdminUsersOptimized() {
                               onClick={() => statusMutation.mutate({ userId: user.user_id, status: "suspended" })}
                               disabled={statusMutation.isPending}
                             >
-                              <Icons.warning className="mr-2 h-[18px] w-[18px]" />
+                              <Icons.warning className="mr-2 h-4 w-4" />
                               Suspendre
                             </DropdownMenuItem>
                           ) : (
@@ -297,7 +297,7 @@ export default function AdminUsersOptimized() {
                               onClick={() => statusMutation.mutate({ userId: user.user_id, status: "active" })}
                               disabled={statusMutation.isPending}
                             >
-                              <Icons.check className="mr-2 h-[18px] w-[18px]" />
+                              <Icons.check className="mr-2 h-4 w-4" />
                               Reactiver
                             </DropdownMenuItem>
                           )}
@@ -309,7 +309,7 @@ export default function AdminUsersOptimized() {
                             className="text-destructive focus:text-destructive"
                             disabled={deleteMutation.isPending}
                           >
-                            <Icons.trash className="mr-2 h-[18px] w-[18px]" />
+                            <Icons.trash className="mr-2 h-4 w-4" />
                             Supprimer
                           </DropdownMenuItem>
                         </DropdownMenuContent>
